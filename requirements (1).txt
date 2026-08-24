@@ -1,0 +1,10 @@
+streamlit
+fastapi
+uvicorn
+sqlalchemy
+python-jose
+passlib
+bcrypt
+python-multipart
+pydantic
+email-validator
