@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Career Builder — Multi-Agent AI Career System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg-primary: #090d16;
+  --bg-secondary: #111827;
+  --card-bg: rgba(255, 255, 255, 0.03);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --color-primary: #6366f1;
+  --color-primary-hover: #4f46e5;
+  --color-secondary: #a855f7;
+  --color-accent: #f43f5e;
+  --color-success: #10b981;
+  --font-title: 'Outfit', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background-color: var(--bg-primary); color: var(--text-primary); font-family: var(--font-body); overflow-x: hidden; min-height: 100vh; }
+.gradient-bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.14) 0%, transparent 40%),
+              radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.14) 0%, transparent 40%);
+  z-index: -1; pointer-events: none; }
+.app-container { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* Badge banner */
+.demo-banner { background: rgba(99,102,241,0.12); border-bottom: 1px solid var(--card-border);
+  text-align: center; font-size: 0.78rem; color: var(--text-secondary); padding: 7px 14px; }
+.demo-banner b { color: #c7d2fe; }
+
+/* Auth */
+.auth-wrapper { display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 34px); padding: 20px; }
+.auth-card { background: var(--card-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--card-border); box-shadow: var(--glass-shadow); border-radius: 20px; padding: 40px;
+  width: 100%; max-width: 440px; animation: fadeIn 0.5s ease-out; }
+.auth-title { font-family: var(--font-title); font-size: 2rem; font-weight: 800; margin-bottom: 8px;
+  background: linear-gradient(135deg, #fff 0%, var(--text-secondary) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-align: center; }
+.auth-subtitle { color: var(--text-secondary); text-align: center; font-size: 0.92rem; margin-bottom: 28px; }
+.form-group { margin-bottom: 18px; }
+.form-label { display: block; margin-bottom: 7px; font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+.form-input { width: 100%; padding: 12px 16px; background: rgba(0,0,0,0.2); border: 1px solid var(--card-border);
+  border-radius: 10px; color: var(--text-primary); font-family: var(--font-body); font-size: 0.95rem; transition: var(--transition-smooth); }
+.form-input:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 2px rgba(99,102,241,0.2); }
+.btn-primary { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+  border: none; border-radius: 10px; color: #fff; font-family: var(--font-title); font-weight: 600; font-size: 0.98rem;
+  cursor: pointer; transition: var(--transition-smooth); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(99,102,241,0.4); }
+.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+.auth-footer { margin-top: 18px; text-align: center; font-size: 0.88rem; color: var(--text-secondary); }
+.auth-link { color: var(--color-primary); text-decoration: none; font-weight: 500; cursor: pointer; }
+.auth-link:hover { text-decoration: underline; }
+.form-error { color: #fca5a5; background: rgba(244,63,94,0.08); border: 1px solid rgba(244,63,94,0.25);
+  padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; margin-bottom: 14px; }
+.form-success { color: #6ee7b7; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25);
+  padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; margin-bottom: 14px; }
+
+/* Dashboard layout */
+.dashboard-layout { display: flex; min-height: calc(100vh - 34px); }
+.sidebar { width: 250px; flex-shrink: 0; background: rgba(17,24,39,0.6); backdrop-filter: blur(10px);
+  border-right: 1px solid var(--card-border); padding: 26px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+.logo-section { display: flex; align-items: center; gap: 12px; margin-bottom: 34px; padding: 0 4px; }
+.logo-icon { width: 34px; height: 34px; border-radius: 8px; background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+  display: flex; align-items: center; justify-content: center; font-weight: 800; font-family: var(--font-title); font-size: 0.85rem; }
+.logo-text { font-family: var(--font-title); font-size: 1.12rem; font-weight: 700; letter-spacing: -0.02em; }
+.menu-list { list-style: none; display: flex; flex-direction: column; gap: 4px; flex-grow: 1; }
+.menu-item { padding: 11px 14px; border-radius: 8px; color: var(--text-secondary); font-weight: 500; font-size: 0.88rem;
+  cursor: pointer; transition: var(--transition-smooth); display: flex; align-items: center; gap: 11px; border-left: 3px solid transparent; }
+.menu-item:hover { background: rgba(255,255,255,0.03); color: var(--text-primary); }
+.menu-item.active { background: rgba(99,102,241,0.1); color: #fff; border-left: 3px solid var(--color-primary); }
+.menu-item .lock { margin-left: auto; font-size: 0.7rem; opacity: 0.5; }
+.user-profile-section { padding-top: 18px; border-top: 1px solid var(--card-border); }
+.user-profile-info { display: flex; flex-direction: column; gap: 3px; margin-bottom: 12px; padding: 0 4px; }
+.profile-name { font-weight: 600; font-size: 0.9rem; }
+.profile-email { font-size: 0.76rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-logout { width: 100%; padding: 9px; background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.2);
+  border-radius: 6px; color: var(--color-accent); cursor: pointer; transition: var(--transition-smooth); font-weight: 500; font-size: 0.85rem; }
+.btn-logout:hover { background: rgba(244,63,94,0.2); }
+.main-content { flex-grow: 1; padding: 36px 40px; overflow-y: auto; max-height: calc(100vh - 34px); }
+.view-header { margin-bottom: 26px; animation: slideDown 0.4s ease-out; }
+.view-title { font-family: var(--font-title); font-size: 1.9rem; font-weight: 800; margin-bottom: 5px; }
+.view-subtitle { color: var(--text-secondary); font-size: 0.92rem; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin-bottom: 26px; }
+.stat-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.stat-label { color: var(--text-secondary); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-value { font-size: 1.55rem; font-weight: 700; font-family: var(--font-title); }
+.stat-value.primary { color: var(--color-primary); } .stat-value.secondary { color: var(--color-secondary); } .stat-value.success { color: var(--color-success); }
+
+.dashboard-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 20px; }
+.col-8 { grid-column: span 8; } .col-4 { grid-column: span 4; } .col-6 { grid-column: span 6; } .col-12 { grid-column: span 12; }
+@media (max-width: 980px) { .col-8, .col-4, .col-6 { grid-column: span 12; } .sidebar { width: 210px; } .main-content { padding: 26px 20px; } }
+
+.panel-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 22px; height: 100%; }
+.panel-title { font-family: var(--font-title); font-size: 1.12rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 9px; }
+
+.upload-zone { border: 2px dashed var(--card-border); border-radius: 12px; padding: 38px 18px; text-align: center; cursor: pointer;
+  transition: var(--transition-smooth); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.upload-zone:hover { border-color: var(--color-primary); background: rgba(99,102,241,0.03); }
+.upload-icon { font-size: 2.3rem; }
+.upload-text { font-size: 0.9rem; color: var(--text-secondary); }
+.file-input { display: none; }
+
+.skills-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.skill-tag { background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.25); color: #c7d2fe;
+  padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 500; }
+.skill-tag.missing { background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.25); color: #fecdd3; }
+
+.chart-container { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 220px; position: relative; }
+.dial-svg { transform: rotate(-90deg); }
+.dial-bg { fill: none; stroke: rgba(255,255,255,0.06); stroke-width: 12; }
+.dial-progress { fill: none; stroke: url(#dial-gradient); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 1s ease-out; }
+.dial-label { position: absolute; top: 44%; transform: translateY(-50%); font-family: var(--font-title); font-weight: 800; font-size: 2rem; text-align: center; }
+.dial-subtext { font-size: 0.76rem; color: var(--text-secondary); font-weight: 400; }
+
+.roadmap-md { font-size: 0.92rem; line-height: 1.65; }
+.roadmap-md h4 { font-family: var(--font-title); font-size: 1.08rem; margin-top: 18px; margin-bottom: 8px; color: var(--color-secondary); }
+.roadmap-md p { margin-bottom: 10px; color: var(--text-secondary); }
+.roadmap-md ul { margin-left: 20px; margin-bottom: 14px; }
+.roadmap-md li { margin-bottom: 6px; color: var(--text-secondary); }
+
+.chat-container { display: flex; flex-direction: column; height: 460px; background: rgba(0,0,0,0.2);
+  border: 1px solid var(--card-border); border-radius: 12px; overflow: hidden; }
+.chat-history { flex-grow: 1; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.chat-bubble { max-width: 75%; padding: 11px 15px; border-radius: 12px; font-size: 0.87rem; line-height: 1.45; animation: slideUp 0.25s ease-out; }
+.chat-bubble.user { background: var(--color-primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 2px; }
+.chat-bubble.advisor { background: rgba(255,255,255,0.06); color: var(--text-primary); align-self: flex-start;
+  border-bottom-left-radius: 2px; border: 1px solid var(--card-border); }
+.chat-input-area { display: flex; padding: 12px; background: rgba(0,0,0,0.3); border-top: 1px solid var(--card-border); gap: 10px; }
+.chat-input { flex-grow: 1; background: rgba(0,0,0,0.2); border: 1px solid var(--card-border); border-radius: 8px;
+  color: var(--text-primary); padding: 10px 14px; font-family: var(--font-body); font-size: 0.88rem; }
+.chat-input:focus { outline: none; border-color: var(--color-primary); }
+.btn-send { background: var(--color-primary); border: none; color: white; padding: 0 18px; border-radius: 8px; cursor: pointer; transition: var(--transition-smooth); font-size: 0.85rem; }
+.btn-send:hover { background: var(--color-primary-hover); }
+
+.prep-grid { display: flex; flex-direction: column; gap: 14px; }
+.prep-card { background: rgba(255,255,255,0.02); border: 1px solid var(--card-border); border-radius: 12px; padding: 18px; cursor: pointer; transition: var(--transition-smooth); }
+.prep-card:hover { background: rgba(255,255,255,0.04); border-color: var(--color-secondary); }
+.prep-question { font-family: var(--font-title); font-size: 0.98rem; font-weight: 600; color: var(--color-secondary); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.prep-answer { margin-top: 11px; padding-top: 11px; border-top: 1px solid rgba(255,255,255,0.05); font-size: 0.86rem; color: var(--text-secondary); line-height: 1.55; animation: fadeIn 0.3s ease-out; }
+
+.loader-wrapper { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; gap: 14px; }
+.spinner { width: 42px; height: 42px; border: 4px solid var(--card-border); border-top-color: var(--color-primary); border-radius: 50%; animation: spin 1s linear infinite; }
+
+.btn-secondary { background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); color: var(--text-primary);
+  padding: 10px 18px; border-radius: 8px; cursor: pointer; font-family: var(--font-title); font-weight: 500; transition: var(--transition-smooth); font-size: 0.87rem; }
+.btn-secondary:hover { background: rgba(255,255,255,0.1); border-color: var(--text-secondary); }
+
+textarea.form-input { resize: vertical; min-height: 140px; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; }
+
+.role-bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.role-bar-label { width: 160px; font-size: 0.82rem; color: var(--text-secondary); flex-shrink: 0; }
+.role-bar-track { flex-grow: 1; height: 8px; border-radius: 6px; background: rgba(255,255,255,0.06); overflow: hidden; }
+.role-bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--color-primary), var(--color-secondary)); transition: width 0.8s ease-out; }
+.role-bar-pct { width: 40px; text-align: right; font-size: 0.82rem; color: var(--text-primary); font-weight: 600; }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideDown { from { transform: translateY(-16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app-container">
+  <div class="gradient-bg"></div>
+  <div class="demo-banner">🧠 <b>Multi-Agent AI Career Builder</b> — running fully in your browser. All 6 agents execute live, right here, with no backend server needed.</div>
+  <div id="app"></div>
+</div>
+
+<script>
+/* =========================================================================
+   KNOWLEDGE BASE  (ported 1:1 from backend/agents/knowledge_base.py)
+   ========================================================================= */
+const ROLE_SKILLS = {
+  "Fullstack Developer": ["html","css","javascript","react","node.js","express","rest api","git","sql","mongodb","typescript","docker"],
+  "Backend Developer": ["python","java","sql","rest api","django","flask","fastapi","postgresql","docker","redis","microservices","git"],
+  "Frontend Developer": ["html","css","javascript","react","typescript","redux","tailwind css","figma","webpack","git","responsive design"],
+  "Data Scientist": ["python","pandas","numpy","machine learning","sql","statistics","data visualization","scikit-learn","deep learning","tensorflow","pytorch","excel"],
+  "Machine Learning Engineer": ["python","machine learning","deep learning","tensorflow","pytorch","scikit-learn","mlops","docker","sql","aws","nlp","computer vision"],
+  "DevOps Engineer": ["linux","docker","kubernetes","ci/cd","aws","terraform","jenkins","git","bash","ansible","monitoring"],
+  "Cloud Engineer": ["aws","azure","gcp","docker","kubernetes","terraform","linux","networking","ci/cd","python"],
+  "Mobile App Developer": ["java","kotlin","swift","flutter","react native","rest api","firebase","git","android studio","xml"],
+  "Cybersecurity Analyst": ["networking","linux","python","siem","penetration testing","firewalls","cryptography","incident response","owasp","cloud security"],
+  "UI/UX Designer": ["figma","adobe xd","wireframing","prototyping","user research","html","css","design systems","usability testing"],
+};
+const MASTER_SKILLS = [...new Set(Object.values(ROLE_SKILLS).flat().concat(
+  ["communication","leadership","teamwork","problem solving","c++","c","go","rust","graphql","next.js","vue","angular"]
+))].sort((a,b)=>b.length-a.length); // longer first so "react native" matches before "react"
+
+const COURSE_SUGGESTIONS = {
+  "html":"freeCodeCamp - Responsive Web Design","css":"freeCodeCamp - Responsive Web Design",
+  "javascript":"The Odin Project - JavaScript Path","react":"React official docs + 'React - The Complete Guide' (Udemy)",
+  "node.js":"Node.js, Express, MongoDB Bootcamp (Udemy)","express":"Node.js, Express, MongoDB Bootcamp (Udemy)",
+  "typescript":"TypeScript official handbook + Total TypeScript","sql":"Mode Analytics SQL Tutorial / SQLZoo",
+  "python":"Python for Everybody (Coursera - Dr. Chuck)","java":"Java Programming Masterclass (Udemy)",
+  "django":"Django for Beginners (William Vincent)","flask":"Flask Mega-Tutorial (Miguel Grinberg)",
+  "fastapi":"FastAPI official documentation tutorial","docker":"Docker for Beginners (Docker official docs)",
+  "kubernetes":"Kubernetes for the Absolute Beginners (KodeKloud)","aws":"AWS Cloud Practitioner Essentials",
+  "azure":"Microsoft Learn - Azure Fundamentals","gcp":"Google Cloud Skills Boost - Core Infrastructure",
+  "machine learning":"Andrew Ng - Machine Learning Specialization (Coursera)","deep learning":"DeepLearning.AI Deep Learning Specialization",
+  "tensorflow":"TensorFlow Developer Certificate track","pytorch":"PyTorch 60-minute blitz + Zero to Mastery PyTorch",
+  "pandas":"Kaggle - Pandas micro-course","numpy":"Kaggle - Python & NumPy micro-course",
+  "scikit-learn":"Scikit-learn user guide + hands-on ML book","nlp":"NLP Specialization (DeepLearning.AI)",
+  "computer vision":"CS231n notes + PyImageSearch tutorials","git":"Git & GitHub Crash Course (freeCodeCamp)",
+  "linux":"Linux Journey / OverTheWire Bandit","terraform":"HashiCorp Learn - Terraform",
+  "jenkins":"Jenkins docs + CI/CD crash course","ci/cd":"CI/CD pipelines with GitHub Actions (docs)",
+  "kotlin":"Kotlin Bootcamp for Programmers (Google)","swift":"100 Days of SwiftUI",
+  "flutter":"Flutter official 'Write your first app' codelab","react native":"React Native official docs + Meta course",
+  "firebase":"Firebase official documentation","figma":"Figma tutorials + 'Design to Code'",
+  "adobe xd":"Adobe XD official tutorials","wireframing":"Google UX Design Certificate (Coursera)",
+  "prototyping":"Google UX Design Certificate (Coursera)","user research":"Google UX Design Certificate (Coursera)",
+  "networking":"Cisco Networking Academy - Intro to Networks","siem":"TryHackMe - SOC Level 1 path",
+  "penetration testing":"TryHackMe / HackTheBox beginner tracks","cryptography":"Cryptography I (Stanford, Coursera)",
+  "incident response":"TryHackMe - Incident Response module","owasp":"OWASP Top 10 official documentation",
+  "cloud security":"AWS Certified Security - Specialty prep","mongodb":"MongoDB University - M001 Basics",
+  "postgresql":"PostgreSQL official tutorial","redis":"Redis University - RU101",
+  "microservices":"'Building Microservices' concepts + freeCodeCamp course","mlops":"Made With ML - MLOps course",
+  "tailwind css":"Tailwind CSS official docs","redux":"Redux official Essentials tutorial",
+  "webpack":"Webpack official 'Getting Started' guide","responsive design":"freeCodeCamp - Responsive Web Design",
+  "ansible":"Ansible official 'Getting Started' guide","monitoring":"Grafana + Prometheus getting-started docs",
+  "bash":"Learn Shell / Bash scripting crash course","excel":"Microsoft Excel Skills for Business (Coursera)",
+  "statistics":"Khan Academy - Statistics & Probability","data visualization":"Storytelling with Data + Tableau Public",
+};
+const RESUME_SECTIONS = ["education","experience","skills","projects","summary","objective","contact"];
+
+const GENERAL_QUESTIONS = [
+  {q:"Tell me about yourself.", a:"Give a 60-90 second summary: your background, 1-2 relevant projects/experiences, and why you're excited about this specific role. End by connecting your story to the job."},
+  {q:"Why do you want to work here / in this role?", a:"Show you've researched the company and role. Connect their mission or tech stack to your skills and interests, and mention a specific project or value that resonates with you."},
+  {q:"Describe a challenging project you worked on.", a:"Use the STAR method: Situation, Task, Action, Result. Be specific about your individual contribution and quantify the outcome where possible."},
+  {q:"How do you handle tight deadlines or conflicting priorities?", a:"Talk through how you break work into smaller tasks, communicate early about blockers, and use a simple prioritization method (e.g. urgent/important matrix)."},
+];
+const ROLE_TECHNICAL_QUESTIONS = {
+  "Fullstack Developer": ["Explain how a browser renders a webpage from a URL request.","What's the difference between REST and GraphQL?","How would you design a simple authentication flow with JWT?"],
+  "Backend Developer": ["How would you design a rate limiter for an API?","Explain the difference between SQL and NoSQL databases, and when to use each.","What is database indexing and why does it matter?"],
+  "Frontend Developer": ["Explain the virtual DOM and why it improves performance.","How do you make a web page accessible (a11y)?","What's the difference between CSS Grid and Flexbox?"],
+  "Data Scientist": ["Explain the bias-variance tradeoff.","How would you handle missing data in a dataset?","Walk through how you'd evaluate a classification model beyond accuracy."],
+  "Machine Learning Engineer": ["How would you take a trained model into production?","Explain overfitting and two ways to reduce it.","What's the difference between batch and online inference?"],
+  "DevOps Engineer": ["Walk through a CI/CD pipeline you'd set up for a web app.","What's the difference between a container and a virtual machine?","How do you handle secrets management in a deployment pipeline?"],
+  "Cloud Engineer": ["How would you design a highly available architecture on the cloud?","Explain the shared responsibility model for cloud security.","What's the difference between horizontal and vertical scaling?"],
+  "Mobile App Developer": ["How do you manage state in a mobile app?","Explain the app lifecycle on your platform of choice.","How would you optimize a mobile app that's draining battery quickly?"],
+  "Cybersecurity Analyst": ["Walk through the steps of an incident response process.","Explain the difference between symmetric and asymmetric encryption.","What is the OWASP Top 10 and why does it matter?"],
+  "UI/UX Designer": ["Walk through your design process from research to prototype.","How do you validate a design decision with users?","What's the difference between UX and UI?"],
+};
+
+/* =========================================================================
+   AGENT 1 — RESUME PARSER
+   ========================================================================= */
+function extractSkills(text) {
+  const lowered = text.toLowerCase();
+  const found = [];
+  for (const skill of MASTER_SKILLS) {
+    const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?<![a-zA-Z0-9+#.])${escaped}(?![a-zA-Z0-9+#])`, 'i');
+    if (re.test(lowered)) found.push(skill);
+  }
+  return found.sort();
+}
+
+function computeAtsScore(text, skillsFound, wordCount) {
+  const lowered = text.toLowerCase();
+  let score = 0;
+  const sectionsPresent = RESUME_SECTIONS.filter(s => lowered.includes(s)).length;
+  score += Math.min(40, sectionsPresent * Math.floor(40 / RESUME_SECTIONS.length) + 4);
+  score += Math.min(30, skillsFound.length * 3);
+  if (wordCount >= 250 && wordCount <= 900) score += 20;
+  else if ((wordCount >= 150 && wordCount < 250) || (wordCount > 900 && wordCount <= 1200)) score += 12;
+  else score += 5;
+  if (/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text)) score += 6;
+  if (/(\+?\d[\d\-\s]{8,}\d)/.test(text)) score += 4;
+  return Math.max(0, Math.min(100, score));
+}
+
+function analyzeResume(text) {
+  const words = (text.match(/\b\w+\b/g) || []).length;
+  const skills = extractSkills(text);
+  const ats_score = computeAtsScore(text, skills, words);
+  return { ats_score, words, skills_extracted: skills, raw_text: text };
+}
+
+/* =========================================================================
+   AGENT 2 — SKILL GAP AGENT
+   ========================================================================= */
+function analyzeSkillGap(userSkills) {
+  const userSet = new Set(userSkills.map(s => s.toLowerCase().trim()));
+  const results = {};
+  for (const [role, required] of Object.entries(ROLE_SKILLS)) {
+    const matched = required.filter(s => userSet.has(s)).sort();
+    const missing = required.filter(s => !userSet.has(s)).sort();
+    const pct = required.length ? Math.round((matched.length / required.length) * 100) : 0;
+    results[role] = { match_percentage: pct, matched_skills: matched, missing_skills: missing };
+  }
+  return results;
+}
+
+function titleCase(s) { return s.replace(/\w\S*/g, t => t.charAt(0).toUpperCase() + t.substr(1)); }
+
+function learningPath(missingSkills, role) {
+  if (!missingSkills.length) {
+    return [`Great news — your skill set already covers everything typically expected for a ${role}. Focus next on building 1-2 portfolio projects to demonstrate these skills.`];
+  }
+  return missingSkills.map(skill => {
+    const course = COURSE_SUGGESTIONS[skill] || `Search for a beginner-friendly '${skill}' course on Coursera/YouTube`;
+    return `Learn ${titleCase(skill)}: ${course}`;
+  });
+}
+
+/* =========================================================================
+   AGENT 3 — CAREER AGENT (roadmap + chat)
+   ========================================================================= */
+function generateRoadmap(role, missingSkills) {
+  const md = [`### Roadmap to become a ${role}`, "",
+    "This roadmap breaks your skill gap into short milestones. Each phase is designed to take roughly 2-4 weeks depending on your pace.", ""];
+  if (!missingSkills.length) {
+    md.push("#### Phase 1: Portfolio & Interview Readiness");
+    md.push("- You already meet the core skill requirements for this role.");
+    md.push("- Build 1-2 polished portfolio projects that showcase these skills end-to-end.");
+    md.push("- Start applying and practicing role-specific interview questions.");
+    return md.join("\n");
+  }
+  const chunks = [];
+  for (let i = 0; i < missingSkills.length; i += 2) chunks.push(missingSkills.slice(i, i + 2));
+  chunks.forEach((chunk, i) => {
+    md.push(`#### Phase ${i + 1}: ${chunk.map(titleCase).join(", ")}`);
+    chunk.forEach(skill => {
+      const resource = COURSE_SUGGESTIONS[skill] || "a focused beginner course/tutorial";
+      md.push(`- Study **${titleCase(skill)}** — recommended resource: ${resource}`);
+      md.push(`- Build one small project applying ${titleCase(skill)} to reinforce it.`);
+    });
+    md.push("");
+  });
+  md.push(`#### Final Phase: Capstone Project & Applications`);
+  md.push(`- Combine everything into one capstone project relevant to a ${role} role.`);
+  md.push("- Update your resume and LinkedIn with the new skills and project.");
+  md.push("- Start applying for internships/junior roles and practicing mock interviews.");
+  return md.join("\n");
+}
+
+const CANNED_RESPONSES = [
+  [["resume","cv"], "A strong resume highlights impact with numbers (e.g. 'reduced load time by 30%'), keeps to one page for entry-level roles, and mirrors keywords from the job description so it passes ATS screening. Check the Upload Resume tab and I'll score yours."],
+  [["interview"], "For interviews, structure answers with the STAR method (Situation, Task, Action, Result), research the company beforehand, and prepare 2-3 questions to ask the interviewer. Check the Interview Prep tab for role-specific questions."],
+  [["salary","pay","package"], "Salary depends heavily on role, location, and experience. Research ranges on Glassdoor/Levels.fyi for your target role and region, and always negotiate — most first offers have room to move."],
+  [["skill","learn","roadmap"], "The best way to close a skill gap is focused, project-based learning: pick one missing skill at a time, learn it through a short course, then immediately build something with it. Check your Roadmap tab for a personalized plan."],
+  [["switch","change career","transition"], "Career transitions work best when you find the overlap between your current skills and the new field, then fill the gap with a portfolio project that proves you can do the new job."],
+  [["hi","hello","hey"], "Hey there! I'm your AI career advisor. Ask me about resumes, interviews, salaries, or how to close a skill gap for any role."],
+];
+const DEFAULT_RESPONSE = "That's a great question. Could you tell me a bit more about your current skills or the role you're targeting? In the meantime, try uploading your resume so I can give tailored advice based on your actual skill gap.";
+
+function chatReply(message) {
+  const lowered = message.toLowerCase();
+  for (const [keywords, response] of CANNED_RESPONSES) {
+    if (keywords.some(k => lowered.includes(k))) return response;
+  }
+  return DEFAULT_RESPONSE;
+}
+
+/* =========================================================================
+   AGENT 5 — INTERVIEW PREP AGENT
+   ========================================================================= */
+function generateInterviewPrep(role, missingSkills) {
+  const qna = GENERAL_QUESTIONS.map(x => ({ question: x.q, answer: x.a }));
+  const technical = ROLE_TECHNICAL_QUESTIONS[role] || ["Walk me through a technical project end-to-end, including tools you used.","How do you approach learning a completely new technology?","Describe a time you had to debug a tricky issue. What was your process?"];
+  technical.forEach(q => qna.push({ question: q, answer: "Structure your answer with a clear definition/approach first, then a concrete example from a project or course, and finish with the outcome or what you'd do differently." }));
+  missingSkills.slice(0, 3).forEach(skill => {
+    qna.push({
+      question: `How would you get up to speed quickly on ${titleCase(skill)} for a new project?`,
+      answer: `Mention a concrete learning plan: official docs/a short course for ${titleCase(skill)}, a small practice project, and pairing with a teammate or mentor to review your work early.`,
+    });
+  });
+  return qna;
+}
+
+/* =========================================================================
+   AGENT 6 — REPORT AGENT (client-side PDF via jsPDF)
+   ========================================================================= */
+function generatePdfReport(data) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const marginX = 48; let y = 56; const pageW = 595 - marginX * 2;
+
+  function h1(t){ doc.setFont("helvetica","bold"); doc.setFontSize(20); doc.setTextColor(79,70,229); doc.text(t, marginX, y); y += 26; }
+  function h2(t){ ensureSpace(30); doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.setTextColor(147,51,234); y += 10; doc.text(t, marginX, y); y += 16; }
+  function body(t){ doc.setFont("helvetica","normal"); doc.setFontSize(10.5); doc.setTextColor(30,30,30);
+    const lines = doc.splitTextToSize(t, pageW);
+    lines.forEach(line => { ensureSpace(14); doc.text(line, marginX, y); y += 14; });
+  }
+  function ensureSpace(need){ if (y + need > 780) { doc.addPage(); y = 56; } }
+
+  h1("Career Roadmap Report");
+  body(`Prepared for: ${data.userName}`);
+
+  h2("Resume Analysis");
+  body(`ATS Score: ${data.ats_score}/100    |    Recommended Role: ${data.role}    |    Skill Match: ${data.match_pct}%`);
+
+  h2("Skills Detected in Resume");
+  body(data.skills.length ? data.skills.join(", ") : "No recognizable skills detected.");
+
+  h2("Missing Skills for Target Role");
+  body(data.missing.length ? data.missing.join(", ") : "None — you meet all core requirements!");
+
+  h2("Learning Path");
+  data.learning_path.forEach(step => body("• " + step));
+
+  h2("Roadmap");
+  data.roadmap.split("\n").forEach(line => {
+    const clean = line.replace(/^#+\s*/, "").replace(/\*\*/g, "").trim();
+    if (clean) body(clean);
+  });
+
+  h2("Mock Interview Questions");
+  data.interview_prep.forEach((qa, i) => {
+    body(`Q${i+1}. ${qa.question}`);
+    body(qa.answer);
+  });
+
+  doc.save("Career_Roadmap_Report.pdf");
+}
+
+/* =========================================================================
+   SAMPLE RESUME (used by the "Try a sample resume" button)
+   ========================================================================= */
+const SAMPLE_RESUME_TEXT = `Ananya Sharma
+ananya.sharma@email.com | +91 98765 43210
+
+SUMMARY
+Final-year Computer Science student passionate about building web applications.
+
+SKILLS
+Python, JavaScript, React, HTML, CSS, Git, SQL, Node.js, Flask
+
+EDUCATION
+B.E. Computer Science, PSG College of Technology, 2022 - 2026
+
+PROJECTS
+Built a fullstack task manager using React, Node.js and MongoDB with JWT authentication.
+Created a Flask REST API for a college event booking system backed by PostgreSQL.
+
+EXPERIENCE
+Summer Intern at TechNova Pvt Ltd - built and tested REST APIs, fixed bugs in the React frontend.`;
+
+/* =========================================================================
+   IN-MEMORY "DATABASE" — simulates the backend for this offline demo.
+   Resets on page reload since there's no real server here.
+   ========================================================================= */
+const DB = { users: [] }; // {id, name, email, password}
+let nextUserId = 1;
+
+const state = {
+  view: "login",                 // login | register | dashboard
+  currentUser: null,
+  dashboardView: "overview",
+  resumeData: null,
+  chatMessages: [],
+  chatLoading: false,
+  interviewQna: null,
+  openQuestion: null,
+  authError: "",
+  authSuccess: "",
+  uploadError: "",
+  uploading: false,
+  fileName: "",
+};
+
+/* =========================================================================
+   RENDER
+   ========================================================================= */
+const app = document.getElementById("app");
+
+function render() {
+  if (state.view !== "dashboard") { renderAuth(); return; }
+  renderDashboard();
+}
+
+function renderAuth() {
+  const isLogin = state.view === "login";
+  app.innerHTML = `
+    <div class="auth-wrapper">
+      <div class="auth-card">
+        <h1 class="auth-title">${isLogin ? "Welcome Back" : "Create Account"}</h1>
+        <p class="auth-subtitle">${isLogin ? "Sign in to continue building your career roadmap" : "Start your AI-guided career journey"}</p>
+        <form id="auth-form">
+          ${!isLogin ? `
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input class="form-input" id="f-name" type="text" placeholder="Jane Doe" required />
+          </div>` : ``}
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-input" id="f-email" type="email" placeholder="you@example.com" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input class="form-input" id="f-password" type="password" placeholder="${isLogin ? '••••••••' : 'At least 6 characters'}" minlength="${isLogin ? 1 : 6}" required />
+          </div>
+          ${state.authError ? `<div class="form-error">${escapeHtml(state.authError)}</div>` : ``}
+          ${state.authSuccess ? `<div class="form-success">${escapeHtml(state.authSuccess)}</div>` : ``}
+          <button class="btn-primary" type="submit">${isLogin ? "Sign In" : "Create Account"}</button>
+        </form>
+        <p class="auth-footer">
+          ${isLogin ? `Don't have an account? <span class="auth-link" id="go-register">Create one</span>`
+                    : `Already have an account? <span class="auth-link" id="go-login">Sign in</span>`}
+        </p>
+        ${isLogin && DB.users.length ? `<p class="auth-footer" style="margin-top:4px;opacity:.7">Demo tip: use the account you just registered.</p>` : ``}
+      </div>
+    </div>`;
+
+  document.getElementById("auth-form").addEventListener("submit", handleAuthSubmit);
+  const goRegister = document.getElementById("go-register");
+  const goLogin = document.getElementById("go-login");
+  if (goRegister) goRegister.addEventListener("click", () => { state.view = "register"; state.authError=""; state.authSuccess=""; render(); });
+  if (goLogin) goLogin.addEventListener("click", () => { state.view = "login"; state.authError=""; state.authSuccess=""; render(); });
+}
+
+function handleAuthSubmit(e) {
+  e.preventDefault();
+  state.authError = "";
+  const email = document.getElementById("f-email").value.trim().toLowerCase();
+  const password = document.getElementById("f-password").value;
+
+  if (state.view === "register") {
+    const name = document.getElementById("f-name").value.trim();
+    if (DB.users.some(u => u.email === email)) {
+      state.authError = "Email already registered"; render(); return;
+    }
+    DB.users.push({ id: nextUserId++, name, email, password });
+    state.authSuccess = "Account created! Redirecting to sign in...";
+    render();
+    setTimeout(() => { state.view = "login"; state.authSuccess=""; render(); }, 800);
+    return;
+  }
+
+  // login
+  const user = DB.users.find(u => u.email === email && u.password === password);
+  if (!user) { state.authError = "Incorrect email or password"; render(); return; }
+  state.currentUser = user;
+  state.view = "dashboard";
+  state.dashboardView = "overview";
+  render();
+}
+
+const MENU = [
+  { key: "overview", label: "Overview", icon: "🏠" },
+  { key: "upload", label: "Upload Resume", icon: "📄" },
+  { key: "skills", label: "Skill Gap", icon: "🧩" },
+  { key: "roadmap", label: "Roadmap", icon: "🗺️" },
+  { key: "chat", label: "Chat Advisor", icon: "💬" },
+  { key: "interview", label: "Interview Prep", icon: "🎤" },
+  { key: "report", label: "Download Report", icon: "⬇️" },
+];
+
+function renderDashboard() {
+  const u = state.currentUser;
+  const rec = state.resumeData ? state.resumeData.career_recommendation : null;
+
+  app.innerHTML = `
+    <div class="dashboard-layout">
+      <aside class="sidebar">
+        <div>
+          <div class="logo-section"><div class="logo-icon">AI</div><div class="logo-text">Career Builder</div></div>
+          <ul class="menu-list">
+            ${MENU.map(m => `
+              <li class="menu-item ${state.dashboardView === m.key ? "active" : ""}" data-view="${m.key}">
+                <span>${m.icon}</span><span>${m.label}</span>
+                ${(m.key !== "overview" && m.key !== "upload" && m.key !== "chat" && !rec) ? `<span class="lock">🔒</span>` : ``}
+              </li>`).join("")}
+          </ul>
+        </div>
+        <div class="user-profile-section">
+          <div class="user-profile-info">
+            <span class="profile-name">${escapeHtml(u.name)}</span>
+            <span class="profile-email">${escapeHtml(u.email)}</span>
+          </div>
+          <button class="btn-logout" id="btn-logout">Logout</button>
+        </div>
+      </aside>
+      <main class="main-content" id="main-content"></main>
+    </div>`;
+
+  document.querySelectorAll(".menu-item").forEach(el => {
+    el.addEventListener("click", () => { state.dashboardView = el.dataset.view; renderMain(); });
+  });
+  document.getElementById("btn-logout").addEventListener("click", () => {
+    state.currentUser = null; state.view = "login"; state.resumeData = null;
+    state.chatMessages = []; state.interviewQna = null; state.dashboardView = "overview";
+    render();
+  });
+
+  renderMain();
+}
+
+function renderMain() {
+  const main = document.getElementById("main-content");
+  const rec = state.resumeData ? state.resumeData.career_recommendation : null;
+
+  if (state.dashboardView === "overview") {
+    main.innerHTML = viewOverviewHtml(rec);
+    if (state.resumeData) drawDial(state.resumeData.ats_score);
+    const btn = document.getElementById("go-upload-btn");
+    if (btn) btn.addEventListener("click", () => { state.dashboardView = "upload"; renderMain(); document.querySelector('[data-view="upload"]').classList.add("active"); });
+    return;
+  }
+  if (state.dashboardView === "upload") { main.innerHTML = viewUploadHtml(); bindUploadEvents(); return; }
+  if (state.dashboardView === "skills") { main.innerHTML = viewSkillsHtml(rec); return; }
+  if (state.dashboardView === "roadmap") { main.innerHTML = viewRoadmapHtml(rec); return; }
+  if (state.dashboardView === "chat") { main.innerHTML = viewChatHtml(); bindChatEvents(); return; }
+  if (state.dashboardView === "interview") { main.innerHTML = viewInterviewHtml(rec); bindInterviewEvents(); return; }
+  if (state.dashboardView === "report") { main.innerHTML = viewReportHtml(rec); bindReportEvents(); return; }
+}
+
+function viewOverviewHtml(rec) {
+  const firstName = escapeHtml(state.currentUser.name.split(" ")[0]);
+  if (!state.resumeData) {
+    return `
+      <div class="view-header">
+        <h1 class="view-title">Welcome back, ${firstName} 👋</h1>
+        <p class="view-subtitle">Here's a snapshot of your career readiness.</p>
+      </div>
+      <div class="panel-card">
+        <p class="panel-title">No resume analyzed yet</p>
+        <p style="color:var(--text-secondary);margin-bottom:16px;">Upload your resume to get an ATS score, career recommendation, and a personalized roadmap.</p>
+        <button class="btn-primary" style="max-width:220px;" id="go-upload-btn">Upload Resume</button>
+      </div>`;
+  }
+  const d = state.resumeData;
+  return `
+    <div class="view-header">
+      <h1 class="view-title">Welcome back, ${firstName} 👋</h1>
+      <p class="view-subtitle">Here's a snapshot of your career readiness.</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-label">ATS Score</span><span class="stat-value primary">${d.ats_score}/100</span></div>
+      <div class="stat-card"><span class="stat-label">Recommended Role</span><span class="stat-value secondary">${escapeHtml(rec.recommended_role)}</span></div>
+      <div class="stat-card"><span class="stat-label">Skill Match</span><span class="stat-value success">${rec.match_percentage}%</span></div>
+    </div>
+    <div class="dashboard-grid">
+      <div class="col-4"><div class="panel-card"><h3 class="panel-title">ATS Score</h3>${dialSvg()}</div></div>
+      <div class="col-8"><div class="panel-card">
+        <h3 class="panel-title">Detected Skills</h3>
+        <div class="skills-list">${d.skills_extracted.map(s=>`<span class="skill-tag">${escapeHtml(s)}</span>`).join("") || `<span style="color:var(--text-secondary)">None detected</span>`}</div>
+        <h3 class="panel-title" style="margin-top:22px;">Missing Skills for ${escapeHtml(rec.recommended_role)}</h3>
+        <div class="skills-list">${rec.missing_skills.length ? rec.missing_skills.map(s=>`<span class="skill-tag missing">${escapeHtml(s)}</span>`).join("") : `<span style="color:var(--text-secondary)">None — great job!</span>`}</div>
+      </div></div>
+    </div>`;
+}
+
+function dialSvg() {
+  return `
+    <div class="chart-container">
+      <svg width="190" height="190" class="dial-svg" id="dial-svg">
+        <defs><linearGradient id="dial-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#a855f7"/>
+        </linearGradient></defs>
+        <circle class="dial-bg" cx="95" cy="95" r="76"/>
+        <circle class="dial-progress" id="dial-progress" cx="95" cy="95" r="76"/>
+      </svg>
+      <div class="dial-label" id="dial-label">0<div class="dial-subtext">ATS Score</div></div>
+    </div>`;
+}
+function drawDial(value) {
+  const r = 76, circumference = 2 * Math.PI * r;
+  const progress = document.getElementById("dial-progress");
+  const label = document.getElementById("dial-label");
+  if (!progress) return;
+  progress.setAttribute("stroke-dasharray", `${circumference} ${circumference}`);
+  progress.setAttribute("stroke-dashoffset", `${circumference}`);
+  requestAnimationFrame(() => {
+    const offset = circumference - (Math.min(100, Math.max(0, value)) / 100) * circumference;
+    progress.style.strokeDashoffset = offset;
+  });
+  label.innerHTML = `${value}<div class="dial-subtext">ATS Score</div>`;
+}
+
+function viewUploadHtml() {
+  return `
+    <div class="view-header">
+      <h1 class="view-title">Upload Resume</h1>
+      <p class="view-subtitle">Upload a PDF, or paste resume text — our agents analyze it instantly, right in your browser.</p>
+    </div>
+    <div class="dashboard-grid">
+      <div class="col-6"><div class="panel-card">
+        <h3 class="panel-title">📄 Upload PDF</h3>
+        <label class="upload-zone" for="resume-file">
+          <div class="upload-icon">📄</div>
+          <div class="upload-text" id="upload-filename">${state.fileName ? escapeHtml(state.fileName) : "Click to choose a PDF resume"}</div>
+        </label>
+        <input id="resume-file" class="file-input" type="file" accept="application/pdf" />
+        <button class="btn-secondary" id="try-sample-btn" style="margin-top:14px;width:100%;">Or try a sample resume</button>
+      </div></div>
+      <div class="col-6"><div class="panel-card">
+        <h3 class="panel-title">✍️ Or Paste Resume Text</h3>
+        <textarea class="form-input" id="resume-text" placeholder="Paste your resume text here..."></textarea>
+      </div></div>
+    </div>
+    ${state.uploadError ? `<div class="form-error" style="max-width:520px;margin-top:16px;">${escapeHtml(state.uploadError)}</div>` : ``}
+    <button class="btn-primary" id="analyze-btn" style="max-width:240px;margin-top:20px;" ${state.uploading ? "disabled" : ""}>
+      ${state.uploading ? "Analyzing resume..." : "Analyze Resume"}
+    </button>`;
+}
+
+let pendingPdfFile = null;
+
+function bindUploadEvents() {
+  const fileInput = document.getElementById("resume-file");
+  fileInput.addEventListener("change", (e) => {
+    pendingPdfFile = e.target.files[0] || null;
+    state.fileName = pendingPdfFile ? pendingPdfFile.name : "";
+    document.getElementById("upload-filename").textContent = state.fileName || "Click to choose a PDF resume";
+  });
+
+  document.getElementById("try-sample-btn").addEventListener("click", () => {
+    pendingPdfFile = null;
+    document.getElementById("resume-text").value = SAMPLE_RESUME_TEXT;
+  });
+
+  document.getElementById("analyze-btn").addEventListener("click", async () => {
+    state.uploadError = "";
+    const pastedText = document.getElementById("resume-text").value.trim();
+
+    if (!pendingPdfFile && !pastedText) {
+      state.uploadError = "Choose a PDF file or paste resume text first.";
+      renderMain(); return;
+    }
+
+    state.uploading = true; renderMain();
+    try {
+      let text = pastedText;
+      if (pendingPdfFile) text = await extractTextFromPdf(pendingPdfFile);
+      if (!text || !text.trim()) throw new Error("Couldn't read any text from that file. Try pasting the resume text instead.");
+      runFullPipeline(text);
+      state.dashboardView = "overview";
+    } catch (err) {
+      state.uploadError = err.message || "Something went wrong analyzing this resume.";
+    } finally {
+      state.uploading = false;
+      renderDashboard();
+    }
+  });
+}
+
+async function extractTextFromPdf(file) {
+  if (window["pdfjsLib"] && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  let text = "";
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    text += content.items.map(it => it.str).join(" ") + "\n";
+  }
+  return text;
+}
+
+function runFullPipeline(text) {
+  const parseResult = analyzeResume(text);
+  const gapResults = analyzeSkillGap(parseResult.skills_extracted);
+  let topRole = "Fullstack Developer", maxMatch = -1;
+  for (const [role, a] of Object.entries(gapResults)) {
+    if (a.match_percentage > maxMatch) { maxMatch = a.match_percentage; topRole = role; }
+  }
+  const missing = gapResults[topRole].missing_skills;
+  const path = learningPath(missing, topRole);
+  const roadmap = generateRoadmap(topRole, missing);
+
+  state.resumeData = {
+    ats_score: parseResult.ats_score,
+    words: parseResult.words,
+    skills_extracted: parseResult.skills_extracted,
+    all_role_matches: gapResults,
+    career_recommendation: {
+      recommended_role: topRole,
+      match_percentage: maxMatch,
+      missing_skills: missing,
+      learning_path: path,
+      roadmap: roadmap,
+    },
+  };
+  state.interviewQna = null;
+  state.chatMessages = [];
+}
+
+function viewSkillsHtml(rec) {
+  if (!rec) return lockedPanel("Upload a resume first to see your skill gap.");
+  const d = state.resumeData;
+  const roleRows = Object.entries(d.all_role_matches)
+    .sort((a,b) => b[1].match_percentage - a[1].match_percentage)
+    .map(([role, a]) => `
+      <div class="role-bar-row">
+        <div class="role-bar-label">${escapeHtml(role)}</div>
+        <div class="role-bar-track"><div class="role-bar-fill" style="width:${a.match_percentage}%"></div></div>
+        <div class="role-bar-pct">${a.match_percentage}%</div>
+      </div>`).join("");
+
+  return `
+    <div class="view-header">
+      <h1 class="view-title">Skill Gap Analysis</h1>
+      <p class="view-subtitle">How your skills stack up against every role we know about.</p>
+    </div>
+    <div class="dashboard-grid">
+      <div class="col-6"><div class="panel-card">
+        <h3 class="panel-title">✅ Skills You Have</h3>
+        <div class="skills-list">${d.skills_extracted.map(s=>`<span class="skill-tag">${escapeHtml(s)}</span>`).join("") || `<span style="color:var(--text-secondary)">None detected</span>`}</div>
+      </div></div>
+      <div class="col-6"><div class="panel-card">
+        <h3 class="panel-title">🎯 Skills To Learn (${escapeHtml(rec.recommended_role)})</h3>
+        <div class="skills-list">${rec.missing_skills.length ? rec.missing_skills.map(s=>`<span class="skill-tag missing">${escapeHtml(s)}</span>`).join("") : `<span style="color:var(--text-secondary)">None — you meet all requirements!</span>`}</div>
+      </div></div>
+      <div class="col-12"><div class="panel-card">
+        <h3 class="panel-title">📊 Match % Across All Roles</h3>
+        ${roleRows}
+      </div></div>
+      <div class="col-12"><div class="panel-card">
+        <h3 class="panel-title">📚 Suggested Learning Path</h3>
+        <ul style="margin-left:20px;color:var(--text-secondary);line-height:1.8;">
+          ${rec.learning_path.map(s => `<li>${escapeHtml(s)}</li>`).join("")}
+        </ul>
+      </div></div>
+    </div>`;
+}
+
+function viewRoadmapHtml(rec) {
+  if (!rec) return lockedPanel("Upload a resume first to generate your roadmap.");
+  return `
+    <div class="view-header">
+      <h1 class="view-title">Your Career Roadmap</h1>
+      <p class="view-subtitle">A step-by-step plan towards ${escapeHtml(rec.recommended_role)}.</p>
+    </div>
+    <div class="panel-card"><div class="roadmap-md">${renderRoadmapMarkdown(rec.roadmap)}</div></div>`;
+}
+
+function renderRoadmapMarkdown(md) {
+  return md.split("\n").map(line => {
+    const t = line.trim();
+    if (!t) return "";
+    if (t.startsWith("###")) return `<h4>${escapeHtml(t.replace(/^#+\s*/, ""))}</h4>`;
+    if (t.startsWith("- ")) return `<ul><li>${boldify(escapeHtml(t.slice(2)))}</li></ul>`;
+    return `<p>${boldify(escapeHtml(t))}</p>`;
+  }).join("");
+}
+function boldify(text) { return text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); }
+
+function viewChatHtml() {
+  return `
+    <div class="view-header">
+      <h1 class="view-title">Career Advisor Chat</h1>
+      <p class="view-subtitle">Ask anything about resumes, interviews, salaries, or career switches.</p>
+    </div>
+    <div class="panel-card">
+      <div class="chat-container">
+        <div class="chat-history" id="chat-history">
+          ${state.chatMessages.length === 0 ? `<p style="color:var(--text-secondary)">Say hi to your AI career advisor 👋</p>` : ""}
+          ${state.chatMessages.map(m => `<div class="chat-bubble ${m.sender === "user" ? "user" : "advisor"}">${escapeHtml(m.message)}</div>`).join("")}
+          ${state.chatLoading ? `<div class="chat-bubble advisor">Typing...</div>` : ""}
+        </div>
+        <form class="chat-input-area" id="chat-form">
+          <input class="chat-input" id="chat-input" placeholder="Type your question..." autocomplete="off" />
+          <button class="btn-send" type="submit">Send</button>
+        </form>
+      </div>
+    </div>`;
+}
+function bindChatEvents() {
+  const historyEl = document.getElementById("chat-history");
+  historyEl.scrollTop = historyEl.scrollHeight;
+  document.getElementById("chat-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = document.getElementById("chat-input");
+    const text = input.value.trim();
+    if (!text) return;
+    state.chatMessages.push({ sender: "user", message: text });
+    input.value = "";
+    state.chatLoading = true;
+    renderMain();
+    setTimeout(() => {
+      state.chatMessages.push({ sender: "advisor", message: chatReply(text) });
+      state.chatLoading = false;
+      renderMain();
+    }, 450);
+  });
+}
+
+function viewInterviewHtml(rec) {
+  if (!rec) return lockedPanel("Upload a resume first to generate interview questions.");
+  if (!state.interviewQna) state.interviewQna = generateInterviewPrep(rec.recommended_role, rec.missing_skills);
+  return `
+    <div class="view-header">
+      <h1 class="view-title">Mock Interview Prep</h1>
+      <p class="view-subtitle">Tap a question to reveal how to structure your answer.</p>
+    </div>
+    <div class="prep-grid">
+      ${state.interviewQna.map((qa, i) => `
+        <div class="prep-card" data-idx="${i}">
+          <div class="prep-question"><span>${escapeHtml(qa.question)}</span><span>${state.openQuestion === i ? "−" : "+"}</span></div>
+          ${state.openQuestion === i ? `<div class="prep-answer">${escapeHtml(qa.answer)}</div>` : ``}
+        </div>`).join("")}
+    </div>`;
+}
+function bindInterviewEvents() {
+  document.querySelectorAll(".prep-card").forEach(el => {
+    el.addEventListener("click", () => {
+      const idx = parseInt(el.dataset.idx, 10);
+      state.openQuestion = state.openQuestion === idx ? null : idx;
+      renderMain();
+    });
+  });
+}
+
+function viewReportHtml(rec) {
+  return `
+    <div class="view-header">
+      <h1 class="view-title">Download Full Report</h1>
+      <p class="view-subtitle">A PDF combining your ATS score, roadmap, and interview prep — generated live in your browser.</p>
+    </div>
+    <div class="panel-card" style="max-width:480px;">
+      ${!rec ? `<p style="color:var(--text-secondary)">Upload a resume first to generate your report.</p>` : `
+        <p style="color:var(--text-secondary);margin-bottom:16px;">Your report includes resume analysis, recommended role, skill gap, learning path, roadmap, and mock interview questions.</p>
+        <button class="btn-primary" id="download-report-btn">Download PDF Report</button>
+      `}
+    </div>`;
+}
+function bindReportEvents() {
+  const btn = document.getElementById("download-report-btn");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    const d = state.resumeData; const rec = d.career_recommendation;
+    if (!state.interviewQna) state.interviewQna = generateInterviewPrep(rec.recommended_role, rec.missing_skills);
+    generatePdfReport({
+      userName: state.currentUser.name,
+      ats_score: d.ats_score,
+      skills: d.skills_extracted,
+      role: rec.recommended_role,
+      match_pct: rec.match_percentage,
+      missing: rec.missing_skills,
+      learning_path: rec.learning_path,
+      roadmap: rec.roadmap,
+      interview_prep: state.interviewQna,
+    });
+  });
+}
+
+function lockedPanel(msg) {
+  return `<div class="view-header"><h1 class="view-title">Not ready yet</h1></div><div class="panel-card">${escapeHtml(msg)}</div>`;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str == null ? "" : String(str);
+  return div.innerHTML;
+}
+
+render();
+</script>
+</body>
+</html>
